@@ -9,7 +9,6 @@
 
 - **기간:** 2025.06.27 – 2025.11.15
 - **형태:** 개인 프로젝트
-- **내 역할:** 기획·프론트엔드·백엔드 전체 개발. 4개 저장소 커밋 전부 본인(머지 포함 66건)
 - **진행 상태:** 동작하는 프로토타입
 - **저장소:** [sport_client](https://github.com/hyunsung213/sport_client) (프론트엔드) · [sport_backend](https://github.com/hyunsung213/sport_backend) (백엔드) · [cony_client](https://github.com/hyunsung213/cony_client) (프론트엔드) · [cony_backend](https://github.com/hyunsung213/cony_backend) (백엔드)
 - **이 저장소:** 백엔드
