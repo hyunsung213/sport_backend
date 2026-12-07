@@ -1,70 +1,142 @@
-# 코니(Cony)
+# 코니(Cony) v1 Backend — `sport_backend`
 
-<!-- portfolio:features:start -->
-## 코니(Cony) — 배드민턴 소셜 매칭 플랫폼
+> 회원제 배드민턴 소셜 매칭 플랫폼 **코니(Cony) 1차 버전(sport)** 의 Express · Sequelize(PostgreSQL) REST API 서버입니다.
 
-> 배드민턴 게임을 날짜·지역별로 보고 신청하고, 승인 시 문자로 확정을 알리는 소셜 매칭 웹 서비스임
+## 한눈에 보기
 
-배드민턴 장소 대관 후 5인 소셜 게임을 열고 참가자를 모으는 사업 아이템을 웹으로 구현한 프로젝트다. 1차(2025-06\~07)에는 로그인·장소/게임 관리·자동 팀 편성·Elo 레이팅을 갖춘 회원제 플랫폼을 만들었고, 2차(2025-11)에는 실제 운영에 맞춰 회원가입 없이 이름·전화번호로 신청하고 입금 확인 후 관리자가 승인하는 방식으로 줄여 새로 만들었다. 서버는 Express와 Sequelize(PostgreSQL), 클라이언트는 Next.js로 작성했다.
+- **해결 문제**: 배드민턴 대관 게임을 날짜·장소별로 모집하고, 5인 확정 시 2인 복식 팀·대진표를 자동으로 편성하며, 경기 결과를 Elo 레이팅으로 반영하는 운영 흐름을 서버 API로 자동화합니다.
+- **핵심 기능**: 이메일·카카오·구글 OAuth 로그인(JWT), 장소·옵션·안내 노트·사진 업로드 관리, 게임 모집·참가 확정·관심 게임, 5인 확정 시 10팀 5경기 자동 대진 편성, 경기 종료 시 복식 Elo 레이팅(K=20) 자동 갱신, 미결제 신청 10분 경과 시 자동 취소 스케줄러.
+- **버전 구분 (v1 vs v2)**:
+  - **v1 (`sport_backend` · `sport_client`, 2025.06–07)**: 회원가입·소셜 로그인, 역할별 권한(매니저·서포터·슈퍼매니저), 5인 자동 대진 편성, Elo 레이팅을 포함한 회원제 버전입니다. *(이 저장소)*
+  - **v2 (`cony_backend` · `cony_client`, 2025.11)**: 실제 운영에 맞춰 비회원 신청·입금 확인 승인·문자(Solapi)·디스코드 알림 중심으로 단순화해 새로 작성한 운영 버전입니다.
+- **관련 저장소**:
+  - v1 프론트엔드: [sport_client](https://github.com/hyunsung213/sport_client)
+  - v2 백엔드 / 프론트엔드: [cony_backend](https://github.com/hyunsung213/cony_backend) · [cony_client](https://github.com/hyunsung213/cony_client)
 
-- **기간:** 2025.06.27 – 2025.11.15
-- **형태:** 개인 프로젝트
-- **진행 상태:** 동작하는 프로토타입
-- **저장소:** [sport_client](https://github.com/hyunsung213/sport_client) (프론트엔드) · [sport_backend](https://github.com/hyunsung213/sport_backend) (백엔드) · [cony_client](https://github.com/hyunsung213/cony_client) (프론트엔드) · [cony_backend](https://github.com/hyunsung213/cony_backend) (백엔드)
-- **이 저장소:** 백엔드
+## 아키텍처 & 디렉터리 구조
 
-### 진행 단계
+Node.js(Express 5)와 Sequelize ORM(PostgreSQL, SSL)을 기반으로 `routes → controllers → services → models` 계층으로 구성되어 있습니다. 서버 기동 시 `sequelize.sync({ alter: true })`로 스키마를 동기화하고, `node-cron` 스케줄러가 백그라운드에서 미확정 신청을 정리합니다.
 
-- **1차 · 배드민턴 소셜 매칭(sport)** (2025.06–2025.07) — 회원 로그인(이메일·카카오·구글), 장소·게임 관리, 5인 확정 시 자동 팀·경기 편성, 경기 결과 기반 Elo 레이팅을 구현한 sport_backend·sport_client 단계.
-- **2차 · Cony** (2025.11) — 로그인 없이 신청하고 관리자가 입금 확인 후 승인하는 운영 중심 버전으로 cony_backend·cony_client를 새로 작성했다. 승인 시 문자 발송, 디스코드 알림, 일일 게임 자동 생성을 추가했다.
+```text
+sport_backend/
+├── app.js                          # Express 앱 진입점, CORS/정적 파일/라우터 연결, DB 동기화
+├── seed.js                         # 개발용 샘플 데이터 시드 스크립트
+├── config/
+│   └── db.js                       # Sequelize PostgreSQL(SSL) 연결 설정
+├── middleware/
+│   └── auth.js                     # Bearer JWT 검증 미들웨어 (authenticateToken)
+├── models/                         # 11개 Sequelize 모델 및 연관관계 정의
+│   ├── index.js
+│   ├── user.js                     # 회원 및 역할 플래그(isManager/isSupporter/isSuperManager)
+│   ├── place.js                    # 구장(장소) 정보
+│   ├── option.js                   # 구장 편의 옵션 (화장실·샤워실·주차·셔틀콕·실내)
+│   ├── note.js                     # 구장 안내 노트 (오시는 길·주차·흡연·스트링 등)
+│   ├── photo.js                    # 구장 사진 URL
+│   ├── game.js                     # 배드민턴 게임 일정·정원·비용·진행/종료 상태
+│   ├── participation.js            # 게임 참가 신청 및 결제 확정(isConfirmed)
+│   ├── interest.js                 # 관심 게임(즐겨찾기)
+│   ├── rate.js                     # 사용자 Elo 레이팅 점수
+│   ├── team.js                     # 2인 복식 팀 (playerA, playerB)
+│   └── match.js                    # 개별 복식 경기 점수·승리팀·MVP
+├── routes/                         # 도메인별 Express 라우터 (12개)
+│   ├── auth.js                     # 이메일·카카오·구글 로그인/가입, JWT 검증
+│   ├── user.js
+│   ├── place.js
+│   ├── option.js
+│   ├── note.js
+│   ├── photo.js                    # multer 디스크 업로드 설정 포함
+│   ├── game.js
+│   ├── participation.js
+│   ├── interest.js
+│   ├── rate.js
+│   ├── team.js
+│   └── match.js
+├── controllers/                    # 라우터별 요청/응답 처리 핸들러 (11개)
+├── services/
+│   ├── gameService.js              # 5인 확정 시 10팀·5경기 복식 대진 자동 생성
+│   └── rateService.js              # Elo 레이팅(K=20) 계산 및 갱신
+├── scheduler/
+│   └── autoCancelUnpaid.js         # 1분 주기로 10분 경과 미확정 신청 자동 삭제
+├── uploads/                        # multer 업로드 이미지 저장 경로 (.gitkeep 유지)
+└── .env.example                    # 환경변수 예시 파일
+```
 
-### 주요 기능
+## 주요 기능
 
-#### 게임 탐색 · 신청
+### 1. 인증 · 회원 관리 (`routes/auth.js`, `controllers/userController.js`)
+- 이메일 회원가입 시 `bcrypt`(saltRounds=10)로 비밀번호를 해싱해 저장하며, 로그인·가입 시 7일 만료 JWT를 발급합니다.
+- Kakao OAuth(`GET /auth/kakao`)와 Google OAuth(`GET /auth/google`) 인가 코드를 받아 사용자 계정을 조회·생성하고, 신규 소셜 가입자는 추가 프로필 입력(`PUT /users/social`)으로 이어집니다.
+- 회원가입·프로필 생성 API에서는 역할 플래그(`isManager`, `isSupporter`, `isSuperManager`)를 요청 본문에서 받지 않고 기본값 `false`로 고정하며, 조회 API에서는 `password` 컬럼을 응답에서 제외합니다.
 
-- **날짜·지역별 게임 목록** — 메인 화면에서 5일 단위 날짜 탭과 서울 구 선택기로 게임을 거르고, 장소·시간·가격·정원이 담긴 카드로 보여 준다. 시각은 Luxon으로 한국 시간대에 맞춘다.
-- **게임 상세·장소 정보** — 장소 사진 갤러리(전체 보기 모달), 화장실·샤워실·주차·셔틀콕·실내 같은 편의 옵션, 오시는 길·주차·흡연 안내 노트를 한 화면에 보여 준다. 링크 공유(Web Share, 미지원 시 URL 복사) 버튼이 있다.
-- **카카오 지도 위치** — 장소 주소를 Kakao 지도 SDK 지오코더로 좌표로 바꿔 지도와 마커를 그린다.
-- **신청 정보 입력·입금 안내** — 이름·전화번호·이메일을 입력해 신청하면 2단계 모달이 입금 안내를 보여 주고 확인까지 최대 1시간이 걸린다고 알린다. 서버는 정원 초과와 같은 전화번호 중복 신청을 막는다.
-- **관심 게임 등록** — 로그인한 회원이 게임에 관심을 등록·해제하고 마이페이지에서 관심 게임 목록을 본다(1차).
+### 2. 구장 · 편의 옵션 · 안내 노트 · 사진 관리 (`place`, `option`, `note`, `photo`)
+- 장소 관리자가 구장 정보(`Place`), 5가지 편의 옵션(`Option`), 안내 사항(`Note`)을 등록·수정합니다.
+- `multer` 디스크 스토리지로 구장 사진을 `uploads/` 디렉터리에 저장하고 `/uploads` 정적 경로로 제공합니다.
 
-#### 회원 · 레이팅 (1차)
+### 3. 게임 탐색 · 참가 확정 · 관심 게임 (`game`, `participation`, `interest`)
+- `GET /games/date`로 기간(`startDate`, `endDate`)에 맞는 게임 목록을 시간 오름차순으로 조회하며, 구장 정보·옵션·사진·참가자 레이팅을 함께 반환합니다.
+- `POST /participations`에서 확정 인원 수 기반 정원 초과와 중복 신청을 차단하고, `PUT /participations/confirm`으로 참가를 확정합니다.
+- 로그인 회원은 관심 게임 등록·해제·목록 조회(`/interests`)를 이용할 수 있습니다.
 
-- **회원가입·로그인** — 이메일·비밀번호(bcrypt 해시) 가입과 로그인, 카카오·구글 OAuth 로그인을 JWT(7일)로 처리한다. 소셜 신규 가입자는 추가 정보 입력 화면으로 보낸다.
-- **역할별 권한** — 사용자에 매니저·서포터·슈퍼매니저 플래그를 두고 JWT에 실어 서포터 전용·관리자 전용 화면의 접근을 막는다.
-- **Elo 레이팅·조 등급** — 게임 종료 시 경기 결과로 복식 팀 평균 레이팅 기준 Elo(K=20)를 계산해 선수 4명의 점수를 갱신한다. 점수는 뉴비·D·C·B·A·S조로 환산해 마이페이지에 보여 준다.
-- **참가자 등급 분포** — 게임 상세에서 참가자의 조 등급 분포를 Recharts 파이 차트로 보여 준다.
-- **마이페이지** — 프로필·조 등급을 보여 주고 정보 수정, 참가 완료 게임 목록, 로그아웃을 제공한다. 캐시 금액 표시는 고정 문구다.
+### 4. 5인 자동 대진 편성 & Elo 레이팅 갱신 (`services/gameService.js`, `services/rateService.js`)
+- `confirmParticipationPayment` 이후 확정 참가자가 5명이 되면 `updateGameProceedStatus`가 게임 상태를 진행 중(`isProceed = true`)으로 전환하고, 5명의 조합으로 2인 팀 10개와 복식 5경기(`Match`)를 자동 생성합니다.
+- 서포터는 `GET /games/supporter`로 담당 게임을 조회하고 `PUT /matches/:matchId`로 경기별 점수·승리 팀·MVP를 기록합니다.
+- `PUT /games/end/:id`로 게임을 종료하면 각 경기의 두 팀 평균 레이팅을 기준으로 Elo 공식(`K=20`)을 적용해 출전 선수 4명의 `Rate`를 순차적으로 갱신합니다.
 
-#### 경기 진행 (1차)
+### 5. 미결제 신청 자동 취소 스케줄러 (`scheduler/autoCancelUnpaid.js`)
+- `node-cron`이 매 1분(`*/1 * * * *`)마다 실행되어 생성 후 10분이 지나도 `isConfirmed`가 `false`인 `Participation` 레코드를 자동 삭제합니다.
 
-- **5인 자동 팀·경기 편성** — 게임의 확정 참가자가 5명이 되면 진행 상태로 바꾸고 5명 중 2인 팀 10개를 고정 조합으로 만들어 복식 5경기를 자동 생성한다.
-- **점수·MVP 입력과 종료** — 서포터가 담당 게임의 경기별 팀 점수와 승리 팀, Player of the Match를 저장·수정하고 게임을 종료한다. 종료 시 레이팅 갱신이 이어진다.
-- **미결제 신청 자동 취소** — node-cron이 1분마다 10분 넘게 확정되지 않은 참가 신청을 삭제해 자리를 비운다.
+## API 엔드포인트 요약
 
-#### 운영자 · 관리
+| Prefix | 주요 엔드포인트 | 설명 |
+| --- | --- | --- |
+| `/auth` | `POST /signup`, `POST /login`, `POST /logout`, `GET /me`, `GET /kakao`, `GET /google` | 이메일·소셜 인증 및 JWT 발급·조회 |
+| `/users` | `POST /`, `PUT /social`, `GET /my`, `GET /supporters`, `GET /`, `GET /:id`, `PUT /edit`, `DELETE /:id` | 사용자 프로필·서포터 조회 및 수정 |
+| `/places` | `POST /`, `GET /`, `GET /my`, `GET /:id`, `PUT /:id`, `DELETE /:id` | 구장 등록·조회·수정·삭제 |
+| `/options` | `POST /`, `GET /`, `GET /:id`, `PUT /:id`, `DELETE /:id` | 구장 편의 옵션 CRUD |
+| `/notes` | `POST /`, `GET /`, `GET /:id`, `PUT /:id`, `DELETE /:id` | 구장 안내 노트 CRUD |
+| `/photos` | `POST /places/:placeId`, `GET /places/:placeId/photos`, `DELETE /:photoId` | 구장 사진 업로드·조회·삭제 |
+| `/games` | `POST /`, `GET /`, `GET /date`, `GET /supporter`, `GET /:id`, `PUT /end/:id`, `PUT /:id`, `DELETE /:id` | 게임 관리·기간 필터·서포터 조회·종료 및 Elo 갱신 |
+| `/participations` | `POST /`, `PUT /confirm`, `DELETE /`, `GET /my`, `GET /game/:gameId` | 게임 참가 신청·확정·취소 및 목록 조회 |
+| `/interests` | `POST /`, `DELETE /:gameId`, `GET /my` | 관심 게임 등록·해제·목록 조회 |
+| `/rates` | `GET /`, `GET /:userId`, `POST /`, `PUT /:userId` | Elo 레이팅 조회·생성·수정 |
+| `/teams` | `POST /`, `GET /`, `GET /:teamId` | 복식 팀 생성·조회 |
+| `/matches` | `POST /`, `GET /`, `GET /:matchId`, `PUT /:matchId` | 복식 경기 생성·조회·점수/MVP 기록 |
 
-- **신청자 승인 관리** — 관리자 페이지에서 날짜·전화번호로 게임을 찾고 게임별로 미승인·승인 참여자를 나누어 승인, 승인 취소, 삭제한다. 관리자 페이지는 클라이언트 비밀번호 입력창으로 막는다.
-- **승인 문자·디스코드 알림** — 승인하면 Solapi로 날짜·장소·상세 링크가 담긴 참가 확정 LMS를 보내고, 신청이 들어오면 게임·장소·참가자·확정 인원을 디스코드 웹훅으로 운영자에게 알린다.
-- **장소·사진 관리** — 장소를 등록하고 편의 옵션, 안내 노트, 사진 여러 장 업로드·삭제를 관리한다. 사진은 multer로 서버 디스크에 저장한다.
-- **게임 생성·일정** — 장소와 날짜·시간을 골라 게임을 만든다. 1차는 서포터를 지정하는 슈퍼매니저 화면과 장소별 월간 캘린더가 있고, 2차는 매일 00:00에 4개 장소의 11시 게임(정원 5명, 13,000원)을 자동 생성한다.
-- **모집 마감 자동 처리** — 승인 인원이 정원에 닿으면 게임의 모집 상태를 자동으로 마감으로 바꾼다.
+## 기술 스택
 
-#### 앱 래퍼
+`Node.js` · `Express 5` · `Sequelize` · `PostgreSQL` · `JWT` · `bcrypt` · `multer` · `node-cron` · `axios`
 
-- **웹뷰 앱** — Expo(React Native)에서 WebView로 웹 클라이언트를 띄우는 앱 셸이다. 개발용 로컬 주소를 가리키는 초기 단계다.
+## 환경변수 및 실행 방법
 
-### 구조
+### 1. 환경변수 설정
 
-- 프론트엔드: Next.js 15(App Router) + TypeScript + Tailwind + shadcn/ui, axios 클라이언트(JWT 헤더), react-hook-form, Recharts, Luxon, Kakao 지도 SDK
-- 백엔드: Node.js + Express + Sequelize — 1차 /users /auth /places /games /options /notes /photos /participations /interests /rates /teams /matches, 2차 /places /games /options /notes /photos /payments
-- DB: PostgreSQL(SSL), sync(alter)로 테이블 생성. 1차 11개 모델(User, Place, Game, Participation, Team, Match, Rate 등), 2차 6개 모델(Game, Payment 등)
-- 스케줄러: node-cron(미결제 취소 1분 주기, 일일 게임 생성 00:00)
-- 외부 연동: Kakao·Google OAuth, Solapi 문자, Discord 웹훅, Kakao 지도
-- 앱: Expo 웹뷰 셸(my-webview-app)
+`.env.example`을 복사해 `.env` 파일을 생성하고 값을 입력합니다.
 
-### 기술 스택
+```bash
+cp .env.example .env
+```
 
-`Next.js` · `React` · `TypeScript` · `Tailwind CSS` · `shadcn/ui` · `Node.js` · `Express` · `Sequelize` · `PostgreSQL` · `JWT` · `node-cron` · `Recharts` · `Expo` · `Solapi`
+| 변수명 | 설명 |
+| --- | --- |
+| `PORT` | 서버 실행 포트 (기본값 `3001`) |
+| `FRONT_SERVER` | CORS 허용 프론트엔드 주소 (예: `http://localhost:3000`) |
+| `DB_NAME`, `DB_USER`, `DB_PASSWORD` | PostgreSQL 데이터베이스 이름·계정·비밀번호 |
+| `DB_HOST`, `DB_PORT`, `DB_DIALECT` | PostgreSQL 호스트·포트·방언 (기본값 `postgres`) |
+| `JWT_SECRET` | JWT 서명 및 검증용 비밀 키 |
+| `KAKAO_APP_KEY`, `KAKAO_REDIRECT_URI` | 카카오 OAuth REST API 키 및 리다이렉트 URI |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | 구글 OAuth 클라이언트 정보 및 리다이렉트 URI |
 
-<!-- portfolio:features:end -->
+### 2. 의존성 설치 및 실행
+
+```bash
+npm install
+
+# 개발 서버 실행 (nodemon)
+npm run dev
+
+# 프로덕션 서버 실행
+npm start
+
+# (선택) 개발용 샘플 데이터 시드 (기존 테이블 재생성 주의)
+npm run seed
+```

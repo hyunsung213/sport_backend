@@ -1,12 +1,6 @@
 const { Sequelize } = require("sequelize");
 require("dotenv").config();
 
-// const sequelize = new Sequelize("mydb", "devuser", "devpass", {
-//   host: "localhost",
-//   dialect: "mysql", // 또는 'mariadb'
-//   port: 3306,
-// });
-
 const sequelize = new Sequelize(
   process.env.DB_NAME, // database
   process.env.DB_USER, // username
@@ -14,7 +8,7 @@ const sequelize = new Sequelize(
   {
     host: process.env.DB_HOST,
     port: Number(process.env.DB_PORT),
-    dialect: process.env.DB_DIALECT,
+    dialect: process.env.DB_DIALECT || "postgres",
     dialectOptions: {
       ssl: {
         require: true,

@@ -4,13 +4,13 @@ const { Op } = require("sequelize");
 
 const autoCancelUnpaid = async () => {
   const now = new Date();
-  const fiveMinutesAgo = new Date(now.getTime() - 10 * 60 * 1000);
+  const tenMinutesAgo = new Date(now.getTime() - 10 * 60 * 1000);
 
   try {
     const deletedCount = await Participation.destroy({
       where: {
         isConfirmed: false,
-        createdAt: { [Op.lte]: fiveMinutesAgo },
+        createdAt: { [Op.lte]: tenMinutesAgo },
       },
     });
 

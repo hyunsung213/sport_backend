@@ -10,9 +10,10 @@ const {
   Team,
   Match,
 } = require("../models");
-const { Op, where } = require("sequelize");
-const game = require("../models/game");
+const { Op } = require("sequelize");
 const { updateUserRate } = require("../services/rateService");
+
+const USER_PUBLIC_ATTRIBUTES = { exclude: ["password"] };
 
 exports.createGame = async (req, res) => {
   try {
@@ -27,9 +28,17 @@ exports.getAllGames = async (req, res) => {
   try {
     const games = await Game.findAll({
       include: [
-        { model: Place, include: [Option, Photo, User] },
+        {
+          model: Place,
+          include: [
+            Option,
+            Photo,
+            { model: User, attributes: USER_PUBLIC_ATTRIBUTES },
+          ],
+        },
         {
           model: User,
+          attributes: USER_PUBLIC_ATTRIBUTES,
           through: { model: Participation, attributes: ["isConfirmed"] },
           include: { model: Rate },
         },
@@ -63,10 +72,15 @@ exports.getGamesWithDateFilter = async (req, res) => {
       include: [
         {
           model: Place,
-          include: [Option, Photo, User],
+          include: [
+            Option,
+            Photo,
+            { model: User, attributes: USER_PUBLIC_ATTRIBUTES },
+          ],
         },
         {
           model: User,
+          attributes: USER_PUBLIC_ATTRIBUTES,
           through: { model: Participation, attributes: ["isConfirmed"] },
           include: { model: Rate },
         },
@@ -86,9 +100,18 @@ exports.getGameById = async (req, res) => {
   try {
     const game = await Game.findByPk(req.params.id, {
       include: [
-        { model: Place, include: [Option, Photo, Note, User] },
+        {
+          model: Place,
+          include: [
+            Option,
+            Photo,
+            Note,
+            { model: User, attributes: USER_PUBLIC_ATTRIBUTES },
+          ],
+        },
         {
           model: User,
+          attributes: USER_PUBLIC_ATTRIBUTES,
           through: { model: Participation, attributes: ["isConfirmed"] },
           include: { model: Rate },
         },
@@ -117,7 +140,11 @@ exports.getGamesForSupport = async (req, res) => {
       include: [
         {
           model: Place,
-          include: [Option, Note, User],
+          include: [
+            Option,
+            Note,
+            { model: User, attributes: USER_PUBLIC_ATTRIBUTES },
+          ],
         },
         {
           model: Match,
@@ -126,16 +153,36 @@ exports.getGamesForSupport = async (req, res) => {
               model: Team,
               as: "TeamA",
               include: [
-                { model: User, as: "PlayerA", include: [Rate] },
-                { model: User, as: "PlayerB", include: [Rate] },
+                {
+                  model: User,
+                  as: "PlayerA",
+                  attributes: USER_PUBLIC_ATTRIBUTES,
+                  include: [Rate],
+                },
+                {
+                  model: User,
+                  as: "PlayerB",
+                  attributes: USER_PUBLIC_ATTRIBUTES,
+                  include: [Rate],
+                },
               ],
             },
             {
               model: Team,
               as: "TeamB",
               include: [
-                { model: User, as: "PlayerA", include: [Rate] },
-                { model: User, as: "PlayerB", include: [Rate] },
+                {
+                  model: User,
+                  as: "PlayerA",
+                  attributes: USER_PUBLIC_ATTRIBUTES,
+                  include: [Rate],
+                },
+                {
+                  model: User,
+                  as: "PlayerB",
+                  attributes: USER_PUBLIC_ATTRIBUTES,
+                  include: [Rate],
+                },
               ],
             },
           ],
@@ -143,13 +190,12 @@ exports.getGamesForSupport = async (req, res) => {
         {
           model: User,
           as: "Supporter",
+          attributes: USER_PUBLIC_ATTRIBUTES,
         },
       ],
     });
 
-    if (games) {
-      res.json(games);
-    } else res.status(404).json({ error: "Game not found" });
+    res.json(games);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -179,7 +225,6 @@ exports.updateGameIsEnd = async (req, res) => {
     });
 
     if (!updated) return res.status(404).json({ error: "Game not found" });
-    console.log("게임종료 완료!");
 
     // 2. 해당 게임의 모든 Match 불러오기
     const matches = await Match.findAll({

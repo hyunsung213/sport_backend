@@ -1,10 +1,14 @@
 require("dotenv").config();
-const express = require("express"); // ✅ 정상 express import
+const fs = require("fs");
+const path = require("path");
+const express = require("express");
 const { sequelize } = require("./models");
 const cors = require("cors");
 
 const app = express();
 const PORT = process.env.PORT || 3001;
+const uploadDir = path.join(__dirname, "uploads");
+fs.mkdirSync(uploadDir, { recursive: true });
 
 // 라우터 불러오기
 const userRoutes = require("./routes/user");
@@ -34,7 +38,7 @@ app.use(
 );
 
 // 정적 파일 서비스
-app.use("/uploads", express.static("uploads"));
+app.use("/uploads", express.static(uploadDir));
 
 // 라우터 연결
 app.use("/users", userRoutes);

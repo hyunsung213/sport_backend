@@ -7,8 +7,9 @@ const {
   Team,
   Rate,
 } = require("../models");
-const place = require("../models/place");
 const { updateGameProceedStatus } = require("../services/gameService");
+
+const USER_PUBLIC_ATTRIBUTES = { exclude: ["password"] };
 
 exports.createParticipation = async (req, res) => {
   try {
@@ -110,7 +111,7 @@ exports.getParticipantsByGame = async (req, res) => {
   try {
     const participants = await Participation.findAll({
       where: { gameId: req.params.gameId },
-      include: [User],
+      include: [{ model: User, attributes: USER_PUBLIC_ATTRIBUTES }],
     });
     res.json(participants);
   } catch (err) {
@@ -142,16 +143,36 @@ exports.getParticipationsByUser = async (req, res) => {
                   model: Team,
                   as: "TeamA",
                   include: [
-                    { model: User, as: "PlayerA", include: [Rate] },
-                    { model: User, as: "PlayerB", include: [Rate] },
+                    {
+                      model: User,
+                      as: "PlayerA",
+                      attributes: USER_PUBLIC_ATTRIBUTES,
+                      include: [Rate],
+                    },
+                    {
+                      model: User,
+                      as: "PlayerB",
+                      attributes: USER_PUBLIC_ATTRIBUTES,
+                      include: [Rate],
+                    },
                   ],
                 },
                 {
                   model: Team,
                   as: "TeamB",
                   include: [
-                    { model: User, as: "PlayerA", include: [Rate] },
-                    { model: User, as: "PlayerB", include: [Rate] },
+                    {
+                      model: User,
+                      as: "PlayerA",
+                      attributes: USER_PUBLIC_ATTRIBUTES,
+                      include: [Rate],
+                    },
+                    {
+                      model: User,
+                      as: "PlayerB",
+                      attributes: USER_PUBLIC_ATTRIBUTES,
+                      include: [Rate],
+                    },
                   ],
                 },
               ],
@@ -159,6 +180,7 @@ exports.getParticipationsByUser = async (req, res) => {
             {
               model: User,
               as: "Supporter",
+              attributes: USER_PUBLIC_ATTRIBUTES,
             },
           ],
         },

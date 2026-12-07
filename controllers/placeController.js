@@ -1,5 +1,6 @@
-const { where } = require("sequelize");
 const { Place, Game, Photo, Note, Option, User } = require("../models");
+
+const USER_PUBLIC_ATTRIBUTES = { exclude: ["password"] };
 
 exports.createPlace = async (req, res) => {
   try {
@@ -26,7 +27,7 @@ exports.getAllPlaces = async (req, res) => {
     const places = await Place.findAll({
       include: [
         { model: Game },
-        { model: User },
+        { model: User, attributes: USER_PUBLIC_ATTRIBUTES },
         { model: Photo },
         { model: Note },
         { model: Option },
@@ -43,7 +44,7 @@ exports.getPlaceById = async (req, res) => {
     const place = await Place.findByPk(req.params.id, {
       include: [
         { model: Game },
-        { model: User },
+        { model: User, attributes: USER_PUBLIC_ATTRIBUTES },
         { model: Photo },
         { model: Note },
         { model: Option },
@@ -63,18 +64,17 @@ exports.getMyPlace = async (req, res) => {
       return res.status(401).json({ message: "로그인 필요 또는 userId 누락" });
     }
 
-    const place = await Place.findAll({
+    const places = await Place.findAll({
       where: { managerId: userId },
       include: [
         { model: Game },
-        { model: User },
+        { model: User, attributes: USER_PUBLIC_ATTRIBUTES },
         { model: Photo },
         { model: Note },
         { model: Option },
       ],
     });
-    if (place) res.json(place);
-    else res.status(404).json({ error: "Place not found" });
+    res.json(places);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

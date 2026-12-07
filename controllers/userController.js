@@ -1,9 +1,26 @@
+const bcrypt = require("bcrypt");
 const { User } = require("../models");
+
+const USER_PUBLIC_ATTRIBUTES = { exclude: ["password"] };
 
 exports.createUser = async (req, res) => {
   try {
-    const user = await User.create(req.body);
-    res.json(user);
+    const { userName, password, email, city, phoneNum } = req.body;
+    const hashedPassword = password ? await bcrypt.hash(password, 10) : null;
+
+    const user = await User.create({
+      userName,
+      password: hashedPassword,
+      email,
+      city,
+      phoneNum,
+      isManager: false,
+      isSupporter: false,
+      isSuperManager: false,
+    });
+
+    const { password: _, ...safeUser } = user.toJSON();
+    res.json(safeUser);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -16,16 +33,18 @@ exports.createUserForSocial = async (req, res) => {
       return res.status(401).json({ message: "로그인 필요 또는 userId 누락" });
     }
 
-    const { userName, phoneNum, city, isManager } = req.body;
+    const { userName, phoneNum, city } = req.body;
 
-    // 1. 사용자 정보 업데이트
+    // 1. 사용자 정보 업데이트 (권한 플래그는 클라이언트 입력으로 변경 불가)
     await User.update(
-      { userName, phoneNum, city, isManager },
+      { userName, phoneNum, city },
       { where: { userId } }
     );
 
     // 2. 갱신된 사용자 정보 다시 조회
-    const updatedUser = await User.findByPk(userId);
+    const updatedUser = await User.findByPk(userId, {
+      attributes: USER_PUBLIC_ATTRIBUTES,
+    });
 
     if (!updatedUser) {
       return res
@@ -53,7 +72,7 @@ exports.createUserForSocial = async (req, res) => {
 
 exports.getAllUsers = async (req, res) => {
   try {
-    const users = await User.findAll();
+    const users = await User.findAll({ attributes: USER_PUBLIC_ATTRIBUTES });
     res.json(users);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -62,7 +81,9 @@ exports.getAllUsers = async (req, res) => {
 
 exports.getUserById = async (req, res) => {
   try {
-    const user = await User.findByPk(req.params.id);
+    const user = await User.findByPk(req.params.id, {
+      attributes: USER_PUBLIC_ATTRIBUTES,
+    });
     if (user) res.json(user);
     else res.status(404).json({ error: "User not found" });
   } catch (err) {
@@ -77,7 +98,9 @@ exports.getMyUser = async (req, res) => {
       return res.status(401).json({ message: "로그인 필요 또는 userId 누락" });
     }
 
-    const user = await User.findByPk(userId); // ✅ 이건 그대로 유지);
+    const user = await User.findByPk(userId, {
+      attributes: USER_PUBLIC_ATTRIBUTES,
+    });
 
     if (user) {
       res.json(user);
@@ -105,20 +128,15 @@ exports.getSupporters = async (req, res) => {
       where: {
         isSupporter: true,
       },
+      attributes: USER_PUBLIC_ATTRIBUTES,
     });
 
-    if (supporters) {
-      res.json(supporters);
-    } else {
-      res.status(404).json({ error: "Supporter not found" });
-    }
+    res.json(supporters);
   } catch (err) {
     console.error("에러:", err);
     res.status(500).json({ error: err.message });
   }
 };
-
-const bcrypt = require("bcrypt");
 
 exports.updateUser = async (req, res) => {
   try {

@@ -68,8 +68,6 @@ exports.putMatchById = async (req, res) => {
     const [updated] = await Match.update(req.body, {
       where: { matchId: req.params.matchId },
     });
-    console.log(req.body);
-    console.log(updated);
     if (updated) res.json({ message: "Match updated" });
     else res.status(404).json({ error: "Game not found" });
   } catch (err) {

@@ -34,9 +34,6 @@ router.post("/login", async (req, res) => {
   const { email, password } = req.body;
   const user = await User.findOne({ where: { email } });
 
-  console.log("email: ", email);
-  console.log("password: ", password);
-
   if (!user || user.isSocial) {
     return res
       .status(401)
@@ -45,7 +42,6 @@ router.post("/login", async (req, res) => {
 
   const valid = await bcrypt.compare(password, user.password);
   if (!valid) {
-    console.log("비밀번호 오류");
     return res.status(401).json({ message: "비밀번호 오류" });
   }
 
@@ -60,16 +56,7 @@ router.post("/logout", (req, res) => {
 
 // 회원가입
 router.post("/signup", async (req, res) => {
-  const {
-    userName,
-    password,
-    email,
-    city,
-    phoneNum,
-    isManager,
-    isSupporter = false,
-    isSuperManager = false,
-  } = req.body;
+  const { userName, password, email, city, phoneNum } = req.body;
 
   if (!userName || !password || !email || !city || !phoneNum) {
     return res.status(400).json({ message: "필수 값을 모두 입력하세요." });
@@ -90,9 +77,9 @@ router.post("/signup", async (req, res) => {
       email,
       city,
       phoneNum,
-      isManager,
-      isSuperManager,
-      isSupporter,
+      isManager: false,
+      isSuperManager: false,
+      isSupporter: false,
       isSocial: false,
     });
 

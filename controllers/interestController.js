@@ -9,6 +9,8 @@ const {
   Participation,
 } = require("../models");
 
+const USER_PUBLIC_ATTRIBUTES = { exclude: ["password"] };
+
 exports.addInterest = async (req, res) => {
   try {
     const userId = req.user?.userId;
@@ -27,11 +29,6 @@ exports.addInterest = async (req, res) => {
 
 exports.deleteInterest = async (req, res) => {
   try {
-    console.log("🛰 요청 IP:", req.ip);
-    console.log("🛰 Origin:", req.headers.origin);
-    console.log("🛰 Host:", req.headers.host);
-    console.log("🛰 User-Agent:", req.headers["user-agent"]);
-
     const userId = req.user?.userId;
     if (!userId) {
       return res.status(401).json({ message: "로그인 필요 또는 userId 누락" });
@@ -66,10 +63,15 @@ exports.getUserInterests = async (req, res) => {
           include: [
             {
               model: Place,
-              include: [Option, Photo, User],
+              include: [
+                Option,
+                Photo,
+                { model: User, attributes: USER_PUBLIC_ATTRIBUTES },
+              ],
             },
             {
               model: User,
+              attributes: USER_PUBLIC_ATTRIBUTES,
               through: { model: Participation, attributes: ["isConfirmed"] },
               include: { model: Rate },
             },
